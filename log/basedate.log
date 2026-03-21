@@ -1,0 +1,160 @@
+INFO:apscheduler.scheduler:Scheduler started
+INFO:werkzeug:[31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:80
+ * Running on http://172.19.0.1:80
+INFO:werkzeug:[33mPress CTRL+C to quit[0m
+INFO:werkzeug: * Restarting with stat
+INFO:apscheduler.scheduler:Scheduler started
+WARNING:werkzeug: * Debugger is active!
+INFO:werkzeug: * Debugger PIN: 866-159-446
+INFO:apscheduler.scheduler:Scheduler started
+INFO:werkzeug:[31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:81
+ * Running on http://172.19.0.1:81
+INFO:werkzeug:[33mPress CTRL+C to quit[0m
+INFO:werkzeug: * Restarting with stat
+INFO:apscheduler.scheduler:Scheduler started
+WARNING:werkzeug: * Debugger is active!
+INFO:werkzeug: * Debugger PIN: 866-159-446
+INFO:werkzeug:127.0.0.1 - - [08/Mar/2026 23:18:31] "[35m[1mGET / HTTP/1.1[0m" 500 -
+INFO:werkzeug:127.0.0.1 - - [08/Mar/2026 23:18:31] "GET /?__debugger__=yes&cmd=resource&f=style.css HTTP/1.1" 200 -
+INFO:werkzeug:127.0.0.1 - - [08/Mar/2026 23:18:31] "GET /?__debugger__=yes&cmd=resource&f=debugger.js HTTP/1.1" 200 -
+INFO:werkzeug:127.0.0.1 - - [08/Mar/2026 23:18:31] "GET /?__debugger__=yes&cmd=resource&f=console.png&s=6gEkkA7VFONg3FpHYMbw HTTP/1.1" 200 -
+INFO:werkzeug:127.0.0.1 - - [08/Mar/2026 23:18:31] "GET /?__debugger__=yes&cmd=resource&f=console.png HTTP/1.1" 200 -
+INFO:werkzeug: * Detected change in 'C:\\Users\\HP\\PycharmProjects\\SmartConsult_backend\\main.py', reloading
+INFO:werkzeug: * Restarting with stat
+INFO:apscheduler.scheduler:Scheduler started
+INFO:werkzeug:[31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:81
+ * Running on http://172.19.0.1:81
+INFO:werkzeug:[33mPress CTRL+C to quit[0m
+INFO:werkzeug: * Restarting with stat
+INFO:apscheduler.scheduler:Scheduler started
+WARNING:werkzeug: * Debugger is active!
+INFO:werkzeug: * Debugger PIN: 866-159-446
+INFO:werkzeug:127.0.0.1 - - [08/Mar/2026 23:19:35] "GET / HTTP/1.1" 200 -
+INFO:werkzeug:127.0.0.1 - - [08/Mar/2026 23:19:35] "[33mGET /favicon.ico HTTP/1.1[0m" 404 -
+INFO:apscheduler.scheduler:Scheduler started
+INFO:werkzeug:[31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:81
+ * Running on http://172.18.0.1:81
+INFO:werkzeug:[33mPress CTRL+C to quit[0m
+INFO:werkzeug: * Restarting with stat
+INFO:apscheduler.scheduler:Scheduler started
+WARNING:werkzeug: * Debugger is active!
+INFO:werkzeug: * Debugger PIN: 866-159-446
+INFO:werkzeug:127.0.0.1 - - [16/Mar/2026 00:43:09] "[35m[1mPOST /new/faculty HTTP/1.1[0m" 500 -
+INFO:werkzeug:127.0.0.1 - - [16/Mar/2026 00:43:20] "[35m[1mPOST /new/faculty HTTP/1.1[0m" 500 -
+INFO:werkzeug:127.0.0.1 - - [16/Mar/2026 00:45:27] "[35m[1mPOST /new/faculty HTTP/1.1[0m" 500 -
+INFO:apscheduler.scheduler:Scheduler started
+INFO:werkzeug:[31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:81
+ * Running on http://172.18.0.1:81
+INFO:werkzeug:[33mPress CTRL+C to quit[0m
+ERROR:main:Exception on /new/faculty [POST]
+Traceback (most recent call last):
+  File "C:\Users\HP\PycharmProjects\SmartConsult_backend\.venv\Lib\site-packages\flask\app.py", line 1511, in wsgi_app
+    response = self.full_dispatch_request()
+  File "C:\Users\HP\PycharmProjects\SmartConsult_backend\.venv\Lib\site-packages\flask\app.py", line 919, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+  File "C:\Users\HP\PycharmProjects\SmartConsult_backend\.venv\Lib\site-packages\flask\app.py", line 915, in full_dispatch_request
+    rv = self.preprocess_request()
+  File "C:\Users\HP\PycharmProjects\SmartConsult_backend\.venv\Lib\site-packages\flask\app.py", line 1291, in preprocess_request
+    rv = self.ensure_sync(before_func)()
+  File "C:\Users\HP\PycharmProjects\SmartConsult_backend\main.py", line 22, in check_secret
+    secret = request.headers.get('X-Secret') or request.args.get('secret') or request.json['X-Secret']
+                                                                              ~~~~~~~~~~~~^^^^^^^^^^^^
+KeyError: 'X-Secret'
+INFO:werkzeug:127.0.0.1 - - [16/Mar/2026 00:45:52] "[35m[1mPOST /new/faculty HTTP/1.1[0m" 500 -
+INFO:apscheduler.scheduler:Scheduler started
+INFO:werkzeug:[31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:81
+ * Running on http://172.18.0.1:81
+INFO:werkzeug:[33mPress CTRL+C to quit[0m
+INFO:werkzeug: * Restarting with stat
+INFO:apscheduler.scheduler:Scheduler started
+WARNING:werkzeug: * Debugger is active!
+INFO:werkzeug: * Debugger PIN: 866-159-446
+INFO:werkzeug: * Detected change in 'C:\\Users\\HP\\PycharmProjects\\SmartConsult_backend\\main.py', reloading
+INFO:werkzeug: * Restarting with stat
+INFO:apscheduler.scheduler:Scheduler started
+WARNING:werkzeug: * Debugger is active!
+INFO:werkzeug: * Debugger PIN: 866-159-446
+INFO:apscheduler.scheduler:Scheduler started
+INFO:werkzeug:[31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:81
+ * Running on http://172.18.0.1:81
+INFO:werkzeug:[33mPress CTRL+C to quit[0m
+INFO:werkzeug: * Restarting with stat
+INFO:apscheduler.scheduler:Scheduler started
+WARNING:werkzeug: * Debugger is active!
+INFO:werkzeug: * Debugger PIN: 866-159-446
+INFO:werkzeug:127.0.0.1 - - [16/Mar/2026 00:46:49] "[35m[1mPOST /new/faculty HTTP/1.1[0m" 500 -
+INFO:apscheduler.scheduler:Scheduler started
+INFO:werkzeug:[31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:81
+ * Running on http://172.18.0.1:81
+INFO:werkzeug:[33mPress CTRL+C to quit[0m
+INFO:werkzeug: * Restarting with stat
+INFO:apscheduler.scheduler:Scheduler started
+WARNING:werkzeug: * Debugger is active!
+INFO:werkzeug: * Debugger PIN: 866-159-446
+INFO:werkzeug:127.0.0.1 - - [16/Mar/2026 00:47:16] "[35m[1mPOST /new/faculty HTTP/1.1[0m" 500 -
+INFO:werkzeug: * Detected change in 'C:\\Users\\HP\\PycharmProjects\\SmartConsult_backend\\main.py', reloading
+INFO:werkzeug: * Restarting with stat
+INFO:apscheduler.scheduler:Scheduler started
+WARNING:werkzeug: * Debugger is active!
+INFO:werkzeug: * Debugger PIN: 866-159-446
+INFO:werkzeug:127.0.0.1 - - [16/Mar/2026 00:47:32] "[31m[1mPOST /new/faculty HTTP/1.1[0m" 401 -
+INFO:werkzeug:127.0.0.1 - - [16/Mar/2026 00:48:33] "[35m[1mPOST /new/faculty HTTP/1.1[0m" 500 -
+INFO:werkzeug: * Detected change in 'C:\\Users\\HP\\PycharmProjects\\SmartConsult_backend\\main.py', reloading
+INFO:werkzeug: * Restarting with stat
+INFO:apscheduler.scheduler:Scheduler started
+WARNING:werkzeug: * Debugger is active!
+INFO:werkzeug: * Debugger PIN: 866-159-446
+INFO:werkzeug:127.0.0.1 - - [16/Mar/2026 00:50:59] "[35m[1mPOST /new/faculty HTTP/1.1[0m" 500 -
+INFO:werkzeug: * Detected change in 'C:\\Users\\HP\\PycharmProjects\\SmartConsult_backend\\main.py', reloading
+INFO:werkzeug: * Restarting with stat
+INFO:apscheduler.scheduler:Scheduler started
+WARNING:werkzeug: * Debugger is active!
+INFO:werkzeug: * Debugger PIN: 866-159-446
+INFO:werkzeug:127.0.0.1 - - [16/Mar/2026 00:51:17] "[35m[1mPOST /new/faculty HTTP/1.1[0m" 500 -
+INFO:werkzeug: * Detected change in 'C:\\Users\\HP\\PycharmProjects\\SmartConsult_backend\\main.py', reloading
+INFO:werkzeug: * Restarting with stat
+INFO:apscheduler.scheduler:Scheduler started
+WARNING:werkzeug: * Debugger is active!
+INFO:werkzeug: * Debugger PIN: 866-159-446
+INFO:werkzeug:127.0.0.1 - - [16/Mar/2026 00:52:54] "[35m[1mPOST /new/faculty HTTP/1.1[0m" 500 -
+INFO:werkzeug: * Detected change in 'C:\\Users\\HP\\PycharmProjects\\SmartConsult_backend\\main.py', reloading
+INFO:werkzeug: * Restarting with stat
+INFO:apscheduler.scheduler:Scheduler started
+WARNING:werkzeug: * Debugger is active!
+INFO:werkzeug: * Debugger PIN: 866-159-446
+INFO:werkzeug:127.0.0.1 - - [16/Mar/2026 00:53:37] "[31m[1mPOST /new/faculty HTTP/1.1[0m" 401 -
+INFO:werkzeug:127.0.0.1 - - [16/Mar/2026 00:53:41] "POST /new/faculty HTTP/1.1" 200 -
+INFO:werkzeug: * Detected change in 'C:\\Users\\HP\\PycharmProjects\\SmartConsult_backend\\main.py', reloading
+INFO:werkzeug: * Restarting with stat
+INFO:apscheduler.scheduler:Scheduler started
+WARNING:werkzeug: * Debugger is active!
+INFO:werkzeug: * Debugger PIN: 866-159-446
+INFO:werkzeug:127.0.0.1 - - [16/Mar/2026 00:54:21] "POST /new/faculty HTTP/1.1" 200 -
+INFO:werkzeug:127.0.0.1 - - [16/Mar/2026 00:55:12] "POST /new/corpus HTTP/1.1" 200 -
+INFO:werkzeug: * Detected change in 'C:\\Users\\HP\\PycharmProjects\\SmartConsult_backend\\main.py', reloading
+INFO:werkzeug: * Restarting with stat
+INFO:apscheduler.scheduler:Scheduler started
+WARNING:werkzeug: * Debugger is active!
+INFO:werkzeug: * Debugger PIN: 866-159-446
+INFO:werkzeug:127.0.0.1 - - [16/Mar/2026 00:58:21] "POST /new/corpus HTTP/1.1" 200 -
+INFO:werkzeug: * Detected change in 'C:\\Users\\HP\\PycharmProjects\\SmartConsult_backend\\db\\model.py', reloading
+INFO:werkzeug: * Restarting with stat
+INFO:apscheduler.scheduler:Scheduler started
+WARNING:werkzeug: * Debugger is active!
+INFO:werkzeug: * Debugger PIN: 866-159-446
