@@ -103,6 +103,11 @@ def new_subject(subject):
             'type_id': data['type']
             }
             new = Timetable(**normalize_params(params))
+
+        elif subject == "consult_registrations":
+            new = ConsultRegistration(consult_id=data['consult'],student_id=data['student'])
+        elif subject == "timetable_groups":
+            new = TimetableGroup(timetable_id=data['timetable_id'],group_id=data['group_id'])
         else:
             return abort(400, description="Subject is not found")
         db.session.add(new)

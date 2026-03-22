@@ -132,7 +132,7 @@ class ConsultRegistration(db.Model):
 
     registration_time = db.Column(
         db.DateTime,
-        default=datetime.utcnow
+        default=datetime.now()
     )
 
 
