@@ -1,4 +1,6 @@
-from flask import request,Flask,abort
+import datetime
+
+from flask import request,Flask,abort,jsonify,json
 from flask_sqlalchemy import SQLAlchemy
 from config import *
 from flask_apscheduler import APScheduler
@@ -12,17 +14,19 @@ app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 logging.basicConfig(filename="log/basedate.log", level=logging.INFO, encoding='utf-8')
 db.init_app(app)
 
-
+print('connected')
 @app.before_request
 def check_secret():
-    # Проверяем secret для всех запросов, кроме опциональных исключений
-    if request.endpoint in ['static', 'login']:  # исключения
-        return None
 
-    secret = request.headers.get('X-Secret') or request.args.get('secret')
+    if CHECK_PASSWORD:
+        # Проверяем secret для всех запросов, кроме опциональных исключений
+        if request.endpoint in ['static', 'login']:  # исключения
+            return None
 
-    if not secret or secret != 'test123':
-        abort(401, description="Invalid or missing secret")
+        secret = request.headers.get('X-Secret') or request.args.get('secret')
+
+        if not secret or secret != 'test123':
+            abort(401, description="Invalid or missing secret")
 
 def normalize_params(params):
     new_params = {}
@@ -44,57 +48,57 @@ def normalize_params(params):
 def new_subject(subject):
 
     data = request.json
-    print(data,data.get('test'))
+    print(data)
     try:
 
         if subject == "faculty":
             found = Faculty.query.filter_by(name=data['name']).first()
             if found:
-                return {'subject':subject,'code':'7','message':'Already exits','id':found.id}
+                return jsonify({'subject':subject,'code':'7','message':'Already exits','id':found.id})
             classroom_id = data.get('classroom')
             new = Faculty(name=data['name'],classroom_id=int(classroom_id) if classroom_id else None)
         elif subject == 'classroom':
             found = Classroom.query.filter_by(name=data['name']).first()
             if found:
-                return {'subject': subject, 'code': '7', 'message': 'Already exits', 'id': found.id}
+                return jsonify({'subject': subject, 'code': '7', 'message': 'Already exits', 'id': found.id})
             corpus_id = data.get('corpus')
             new = Classroom(name=data['name'], corpus_id=int(corpus_id) if corpus_id else None)
         elif subject == 'corpus':
             found = Corpus.query.filter_by(name=data['name']).first()
             if found:
-                return {'subject': subject, 'code': '7', 'message': 'Already exits', 'id': found.id}
+                return jsonify({'subject': subject, 'code': '7', 'message': 'Already exits', 'id': found.id})
             new = Corpus(name=data['name'])
         elif subject == 'teacher':
             found = Teacher.query.filter_by(name=data['name']).first()
             if found:
-                return {'subject': subject, 'code': '7', 'message': 'Already exits', 'id': found.id}
+                return jsonify({'subject': subject, 'code': '7', 'message': 'Already exits', 'id': found.id})
             faculty_id = data.get('faculty')
-            new = Teacher(name=data['name'], corpus_id=int(faculty_id) if faculty_id else None)
+            new = Teacher(name=data['name'], faculty_id=int(faculty_id) if faculty_id else None)
         elif subject == 'group':
             found = Group.query.filter_by(name=data['name']).first()
             if found:
-                return {'subject': subject, 'code': '7', 'message': 'Already exits', 'id': found.id}
+                return jsonify({'subject': subject, 'code': '7', 'message': 'Already exits', 'id': found.id})
             new = Group(name=data['name'])
         elif subject == 'student':
-            found = Teacher.query.filter_by(name=data['name']).first()
+            found = Student.query.filter_by(name=data['name']).first()
             if found:
-                return {'subject': subject, 'code': '7', 'message': 'Already exits', 'id': found.id}
+                return jsonify({'subject': subject, 'code': '7', 'message': 'Already exits', 'id': found.id})
             group_id = data.get('group')
-            new = Student(name=data['name'], corpus_id=int(group_id) if group_id else None)
+            new = Student(name=data['name'], group_id=int(group_id) if group_id else None)
         elif subject == 'subject':
-            found = Teacher.query.filter_by(name=data['name']).first()
+            found = Subject.query.filter_by(name=data['name']).first()
             if found:
-                return {'subject': subject, 'code': '7', 'message': 'Already exits', 'id': found.id}
+                return jsonify({'subject': subject, 'code': '7', 'message': 'Already exits', 'id': found.id})
             faculty_id = data.get('faculty')
-            new = Subject(name=data['name'], corpus_id=int(faculty_id) if faculty_id else None)
+            new = Subject(name=data['name'], faculty_id=int(faculty_id) if faculty_id else None)
         elif subject == 'timetable':
             try:
                 data['time'] = int(data['time'])
                 data['type'] = int(data['type'])
             except (KeyError, ValueError):
-                return 400, "Invalid data"
+                return abort(400,f"Invalid data")
             if data['time'] > 8:
-                return 400, {'subject': subject, 'code': '3','message':'Too long time'}
+                return abort(400,jsonify({'subject': subject, 'code': '3','message':'Too long time'}))
             params = {
             'time': data['time'],
             'teacher_id': data.get('teacher'),
@@ -104,21 +108,54 @@ def new_subject(subject):
             }
             new = Timetable(**normalize_params(params))
 
-        elif subject == "consult_registrations":
+
+        elif subject == 'user':
+            new = User(login=data['login'],type_id=int(data['type']))
+        elif subject == 'consult':
+            params = {
+            'name': data['name'],
+            'teacher_id': data.get('teacher'),
+            'classroom_id': data.get('classroom'),
+            'timetable_id': data.get('subject'),
+            'count_place': data.get('count_place'),
+            'start_time': data.get('start_time'),
+            'end_time': data.get('end_time')
+            }
+            if params['start_time'] is not None:
+                if params['start_time']< datetime.now():
+                        return abort(400, description="start_time is last")
+            if params['end_time']  is not None:
+                if params['end_time']  < datetime.now():
+                    return abort(400, description="end_time is last")
+            new = Consult(**normalize_params(params))
+        elif subject == 'consult_registrations':
+            found = ConsultRegistration.query.filter_by(consult_id=data['consult'],student_id=data['student']).first()
+
+            if found:
+                return jsonify({'subject': subject, 'code': '7', 'message': 'Already exits'})
             new = ConsultRegistration(consult_id=data['consult'],student_id=data['student'])
         elif subject == "timetable_groups":
-            new = TimetableGroup(timetable_id=data['timetable_id'],group_id=data['group_id'])
+            found = TimetableGroup.query.filter_by(timetable_id=data['timetable'],
+                                                        group_id=data['group']).first()
+
+            if found:
+                return jsonify({'subject': subject, 'code': '7', 'message': 'Already exits'})
+            new = TimetableGroup(timetable_id=data['timetable'], group_id=data['group'])
+
         else:
             return abort(400, description="Subject is not found")
         db.session.add(new)
         save_commit_session()
-        return {'subject':subject,'code':'0','id':new.id}
-    except KeyError:
-        return 400,"Invalid data"
-    except BaseException as e:
+        if subject == 'consult_registrations' or subject == 'timetable_groups':
+            return jsonify({'subject': subject, 'code': '0'})
+        return jsonify({'subject':subject,'code':'0','id':new.id})
+    except KeyError as e:
+        print(1212)
+        return abort(400,f"Invalid data {e}")
+    except BaseException and FloatingPointError as e:
         print(e)
         db.session.rollback()
-        return {'subject':str(subject),'code':'error','text':str(e)}
+        return jsonify({'subject':str(subject),'code':'error','text':str(e)})
 
 
 

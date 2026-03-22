@@ -95,7 +95,7 @@ class Consult(db.Model):
     __tablename__ = "consult"
 
     id = db.Column(db.Integer, primary_key=True)
-
+    name = db.Column(db.Text)
     classroom_id = db.Column("classroom", db.Integer, db.ForeignKey("classroom.id"))
     teacher_id = db.Column("teacher", db.Integer, db.ForeignKey("teacher.id"))
     timetable_id = db.Column("timetable", db.Integer, db.ForeignKey("timetable.id"))
@@ -159,6 +159,6 @@ def save_commit_session(logging=''):
         db.session.rollback()
         if logging != '':
             logging.error(f'Ошибка при сохранении данных в БД: {e}')
-        print("Ошибка добавления в БД")
+        print("Ошибка добавления в БД",e)
         return False
     return True
