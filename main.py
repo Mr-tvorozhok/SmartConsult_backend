@@ -1,6 +1,7 @@
 import datetime
+import os
 
-from flask import request,Flask,abort,jsonify,json
+from flask import request, Flask, abort, jsonify, json
 from flask_sqlalchemy import SQLAlchemy
 from config import *
 from flask_apscheduler import APScheduler
@@ -8,16 +9,21 @@ from apscheduler.schedulers.background import BackgroundScheduler
 from db.model import *
 import logging
 
+BASE_DIR = os.path.abspath(os.path.dirname(__file__))
 app = Flask(__name__)
-app.config["SQLALCHEMY_DATABASE_URI"] = f'postgresql://{DB_USER}:{DB_PASSWORD}@{DB_HOST}:{DB_PORT}/{DB_NAME}'
+if DB_LOCAL:
+    app.config['SQLALCHEMY_DATABASE_URI'] = f"sqlite:///{os.path.join(BASE_DIR, 'db', 'server_bd.db')}"
+else:
+    app.config["SQLALCHEMY_DATABASE_URI"] = f'postgresql://{DB_USER}:{DB_PASSWORD}@{DB_HOST}:{DB_PORT}/{DB_NAME}'
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 logging.basicConfig(filename="log/basedate.log", level=logging.INFO, encoding='utf-8')
 db.init_app(app)
 
 print('connected')
+
+
 @app.before_request
 def check_secret():
-
     if CHECK_PASSWORD:
         # Проверяем secret для всех запросов, кроме опциональных исключений
         if request.endpoint in ['static', 'login']:  # исключения
@@ -28,11 +34,14 @@ def check_secret():
         if not secret or secret != 'test123':
             abort(401, description="Invalid or missing secret")
 
-def normalize_params(params):
+
+def normalize_params(params,del_none=False):
     new_params = {}
 
     for key, value in params.items():
         if value is None or value == "":
+            if del_none:
+                del new_params[key]
             new_params[key] = None
             continue
 
@@ -44,9 +53,167 @@ def normalize_params(params):
 
     return new_params
 
-@app.route('/new/<subject>',methods=['POST'])
-def new_subject(subject):
 
+@app.route("/edit/<subject>", methods=['POST'])
+def edit_subject(subject):
+    admin_code = "test123"
+    try:
+        def check_code(code):
+            if code is None:
+                return (False, 'for this subject need "code"')
+            if code != admin_code:
+                return (False, 'code is инвалид')
+
+        primer = {'id': 1,
+                  'code': '123',  # для ограничения прав
+                  'params': {'param1': 1, 'param2': 2},
+                  'func': test
+                  }
+        del primer
+        data = request.json
+        if subject in ("consult_registrations", "timetable_groups"):
+            return abort(403, description=f"edit is not allowed for {subject}")
+        elif subject == "faculty":
+            found = Faculty.query.get_or_404(data['id'])
+            check = check_code(data.get('code'))
+            if not check[0]:
+                return abort(403, description=check[1])
+            params = {
+                'name': data["params"].get('name'),
+                'classroom_id': data["params"].get('classroom_id')
+            }
+            if params['classroom_id']:
+                if not Classroom.query.get(params["classroom_id"]):
+                    return abort(404, description=f"classroom {params['classroom_id']} is not found")
+            found.update(**normalize_params(params,True))
+        elif subject == 'classroom':
+
+            found = Classroom.query.get_or_404(data['id'])
+            check = check_code(data.get('code'))
+            if not check[0]:
+                return abort(403, description=check[1])
+            params = {
+                'name': data["params"].get('name'),
+                'corpus_id': data["params"].get('corpus_id')
+            }
+            normalize_params(params,True)
+            if params['corpus_id']:
+                if not Corpus.query.get(params["corpus_id"]):
+                    return abort(404, description=f"corpus {params['corpus_id']} is not found")
+            found.update(**normalize_params(params,True))
+        elif subject == 'corpus':
+
+            found = Corpus.query.get_or_404(data['id'])
+            check = check_code(data.get('code'))
+            if not check[0]:
+                return abort(403, description=check[1])
+            params = {
+                'name': data["params"].get('name')
+            }
+            found.update(**normalize_params(params,True))
+        elif subject == 'teacher':
+
+            found = Teacher.query.get_or_404(data['id'])
+            check = check_code(data.get('code'))
+            if not check[0]:
+                return abort(403, description=check[1])
+            params = {
+                'name': data["params"].get('name'),
+                'faculty_id': data["params"].get('faculty_id')
+            }
+            if params['faculty_id']:
+                if not Faculty.query.get(params["faculty_id"]):
+                    return abort(404, description=f"faculty {params['faculty_id']} is not found")
+            found.update(**normalize_params(params,True))
+        elif subject == 'group':
+            found = Group.query.get_or_404(data['id'])
+            check = check_code(data.get('code'))
+            if not check[0]:
+                return abort(403, description=check[1])
+            params = {
+                'name': data["params"].get('name')
+            }
+            found.update(**normalize_params(params,True))
+        elif subject == 'student':
+
+            found = Student.query.get_or_404(data['id'])
+            check = check_code(data.get('code'))
+            if not check[0]:
+                return abort(403, description=check[1])
+            params = {
+                'name': data["params"].get('name'),
+                'corpus_id': data["params"].get('group_id')
+            }
+            if params['student']:
+                if not Corpus.query.get(params["student"]):
+                    return abort(404, description=f"group {params['student']} is not found")
+            found.update(**normalize_params(params,True))
+        elif subject == 'subject':
+
+            found = Subject.query.get_or_404(data['id'])
+            check = check_code(data.get('code'))
+            if not check[0]:
+                return abort(403, description=check[1])
+            params = {
+                'name': data["params"].get('name'),
+                'faculty_id': data["params"].get('faculty_id')
+            }
+            if params['faculty_id']:
+                if not Faculty.query.get(params["faculty_id"]):
+                    return abort(404, description=f"faculty {params['faculty_id']} is not found")
+            found.update(**normalize_params(params,True))
+        elif subject == 'timetable':
+
+            found = TimetableGroup.query.get_or_404(data['id'])
+            check = check_code(data.get('code'))
+            if not check[0]:
+                return abort(403, description=check[1])
+            params = {
+                'time': data["params"].get('time'),
+                'teacher_id': data["params"].get('teacher'),
+                'classroom_id': data["params"].get('classroom'),
+                'subject_id': data["params"].get('subject'),
+                'type_id': data["params"].get('type')
+            }
+            if params['faculty_id']:
+                if not Faculty.query.get(params["faculty_id"]):
+                    return abort(404, description=f"faculty {params['faculty_id']} is not found")
+            found.update(**normalize_params(params,True))
+        elif subject == 'user':
+
+            found = User.query.get_or_404(data['id'])
+            check = check_code(data.get('code'))
+            if not check[0]:
+                return abort(403, description=check[1])
+            params = {
+                'type_id': data["params"].get('type_id'),
+                'link': data["params"].get('link')
+            }
+            if params['type_id'] is None:
+                params['type_id'] = User.type_id
+            # 0 - нет 1 студент 2 учитель 3 админ
+            if params['type_id'] < 4:
+                return abort(400,description="type_id must be low 3")
+            if params['type_id'] == 1:
+                if not Corpus.query.get(params["student"]):
+                    return abort(404, description=f"student {params['student']} is not found")
+            elif params['type_id'] == 2:
+                if not Corpus.query.get(params["teacher"]):
+                    return abort(404, description=f"teacher {params['student']} is not found")
+            found.update(**normalize_params(params,True))
+        save_commit_session()
+
+    except KeyError as e:
+        print(1212)
+        return abort(400, f"Invalid data {e}")
+    except BaseException and FloatingPointError as e:
+        print(e)
+        db.session.rollback()
+        return jsonify({'subject': str(subject), 'code': 'error', 'text': str(e)})
+
+
+@app.route('/new/<subject>', methods=['POST'])
+def new_subject(subject):
     data = request.json
     print(data)
     try:
@@ -54,9 +221,9 @@ def new_subject(subject):
         if subject == "faculty":
             found = Faculty.query.filter_by(name=data['name']).first()
             if found:
-                return jsonify({'subject':subject,'code':'7','message':'Already exits','id':found.id})
+                return jsonify({'subject': subject, 'code': '7', 'message': 'Already exits', 'id': found.id})
             classroom_id = data.get('classroom')
-            new = Faculty(name=data['name'],classroom_id=int(classroom_id) if classroom_id else None)
+            new = Faculty(name=data['name'], classroom_id=int(classroom_id) if classroom_id else None)
         elif subject == 'classroom':
             found = Classroom.query.filter_by(name=data['name']).first()
             if found:
@@ -96,47 +263,47 @@ def new_subject(subject):
                 data['time'] = int(data['time'])
                 data['type'] = int(data['type'])
             except (KeyError, ValueError):
-                return abort(400,f"Invalid data")
+                return abort(400, f"Invalid data")
             if data['time'] > 8:
-                return abort(400,jsonify({'subject': subject, 'code': '3','message':'Too long time'}))
+                return abort(400, jsonify({'subject': subject, 'code': '3', 'message': 'Too long time'}))
             params = {
-            'time': data['time'],
-            'teacher_id': data.get('teacher'),
-            'classroom_id': data.get('classroom'),
-            'subject_id': data.get('subject'),
-            'type_id': data['type']
+                'time': data['time'],
+                'teacher_id': data.get('teacher'),
+                'classroom_id': data.get('classroom'),
+                'subject_id': data.get('subject'),
+                'type_id': data['type']
             }
             new = Timetable(**normalize_params(params))
 
 
         elif subject == 'user':
-            new = User(login=data['login'],type_id=int(data['type']))
+            new = User(login=data['login'], type_id=int(data['type']))
         elif subject == 'consult':
             params = {
-            'name': data['name'],
-            'teacher_id': data.get('teacher'),
-            'classroom_id': data.get('classroom'),
-            'timetable_id': data.get('subject'),
-            'count_place': data.get('count_place'),
-            'start_time': data.get('start_time'),
-            'end_time': data.get('end_time')
+                'name': data['name'],
+                'teacher_id': data.get('teacher'),
+                'classroom_id': data.get('classroom'),
+                'timetable_id': data.get('subject'),
+                'count_place': data.get('count_place'),
+                'start_time': data.get('start_time'),
+                'end_time': data.get('end_time')
             }
             if params['start_time'] is not None:
-                if params['start_time']< datetime.now():
-                        return abort(400, description="start_time is last")
-            if params['end_time']  is not None:
-                if params['end_time']  < datetime.now():
+                if params['start_time'] < datetime.now():
+                    return abort(400, description="start_time is last")
+            if params['end_time'] is not None:
+                if params['end_time'] < datetime.now():
                     return abort(400, description="end_time is last")
             new = Consult(**normalize_params(params))
         elif subject == 'consult_registrations':
-            found = ConsultRegistration.query.filter_by(consult_id=data['consult'],student_id=data['student']).first()
+            found = ConsultRegistration.query.filter_by(consult_id=data['consult'], student_id=data['student']).first()
 
             if found:
                 return jsonify({'subject': subject, 'code': '7', 'message': 'Already exits'})
-            new = ConsultRegistration(consult_id=data['consult'],student_id=data['student'])
+            new = ConsultRegistration(consult_id=data['consult'], student_id=data['student'])
         elif subject == "timetable_groups":
             found = TimetableGroup.query.filter_by(timetable_id=data['timetable'],
-                                                        group_id=data['group']).first()
+                                                   group_id=data['group']).first()
 
             if found:
                 return jsonify({'subject': subject, 'code': '7', 'message': 'Already exits'})
@@ -148,24 +315,25 @@ def new_subject(subject):
         save_commit_session()
         if subject == 'consult_registrations' or subject == 'timetable_groups':
             return jsonify({'subject': subject, 'code': '0'})
-        return jsonify({'subject':subject,'code':'0','id':new.id})
+        return jsonify({'subject': subject, 'code': '0', 'id': new.id})
     except KeyError as e:
         print(1212)
-        return abort(400,f"Invalid data {e}")
+        return abort(400, f"Invalid data {e}")
     except BaseException and FloatingPointError as e:
         print(e)
         db.session.rollback()
-        return jsonify({'subject':str(subject),'code':'error','text':str(e)})
-
-
-
-
+        return jsonify({'subject': str(subject), 'code': 'error', 'text': str(e)})
 
 
 @app.route('/', methods=["GET"])
 def test():
     return Corpus.query.get(1).name
+
+
 if __name__ == '__main__':
+    if DB_LOCAL:
+        with app.app_context():
+            db.create_all()
     scheduler = APScheduler()
     scheduler_Background = BackgroundScheduler()
     scheduler.start()
@@ -175,8 +343,6 @@ if __name__ == '__main__':
         host='0.0.0.0',
         port=81,
         # ssl_context=context,
-        #threaded=True,
+        # threaded=True,
         debug=True
     )
-
-

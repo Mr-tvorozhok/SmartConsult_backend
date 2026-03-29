@@ -4,4 +4,6 @@ DB_NAME = 'smartconsult_test'           # база данных
 DB_HOST = 'localhost'            # локальный порт SSH-туннеля
 DB_PORT = 5432
 
+DB_LOCAL = True
+
 CHECK_PASSWORD = True
