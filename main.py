@@ -40,9 +40,8 @@ def normalize_params(params,del_none=False):
 
     for key, value in params.items():
         if value is None or value == "":
-            if del_none:
-                del new_params[key]
-            new_params[key] = None
+            if not del_none:
+                new_params[key] = None
             continue
 
         # если строка и число → приводим к int
@@ -57,13 +56,13 @@ def normalize_params(params,del_none=False):
 @app.route("/edit/<subject>", methods=['POST'])
 def edit_subject(subject):
     admin_code = "test123"
+    def check_code(code):
+        if code is None:
+            return (False, 'for this subject need "code"')
+        if code != admin_code:
+            return (False, 'code is инвалид')
+        return (True, '')
     try:
-        def check_code(code):
-            if code is None:
-                return (False, 'for this subject need "code"')
-            if code != admin_code:
-                return (False, 'code is инвалид')
-
         primer = {'id': 1,
                   'code': '123',  # для ограничения прав
                   'params': {'param1': 1, 'param2': 2},
@@ -76,6 +75,7 @@ def edit_subject(subject):
         elif subject == "faculty":
             found = Faculty.query.get_or_404(data['id'])
             check = check_code(data.get('code'))
+
             if not check[0]:
                 return abort(403, description=check[1])
             params = {
@@ -90,16 +90,19 @@ def edit_subject(subject):
 
             found = Classroom.query.get_or_404(data['id'])
             check = check_code(data.get('code'))
+
             if not check[0]:
                 return abort(403, description=check[1])
             params = {
                 'name': data["params"].get('name'),
                 'corpus_id': data["params"].get('corpus_id')
             }
-            normalize_params(params,True)
+            print(12)
             if params['corpus_id']:
                 if not Corpus.query.get(params["corpus_id"]):
                     return abort(404, description=f"corpus {params['corpus_id']} is not found")
+            print(31)
+            print(normalize_params(params,True))
             found.update(**normalize_params(params,True))
         elif subject == 'corpus':
 
@@ -142,11 +145,12 @@ def edit_subject(subject):
                 return abort(403, description=check[1])
             params = {
                 'name': data["params"].get('name'),
-                'corpus_id': data["params"].get('group_id')
+                'group_id': data["params"].get('group_id')
             }
-            if params['student']:
-                if not Corpus.query.get(params["student"]):
-                    return abort(404, description=f"group {params['student']} is not found")
+            print(params)
+            if params['group_id']:
+                if not Group.query.get(params["group_id"]):
+                    return abort(404, description=f"group {params['group_id']} is not found")
             found.update(**normalize_params(params,True))
         elif subject == 'subject':
 
@@ -163,24 +167,30 @@ def edit_subject(subject):
                     return abort(404, description=f"faculty {params['faculty_id']} is not found")
             found.update(**normalize_params(params,True))
         elif subject == 'timetable':
-
-            found = TimetableGroup.query.get_or_404(data['id'])
+            found = Timetable.query.get_or_404(data['id'])
             check = check_code(data.get('code'))
             if not check[0]:
                 return abort(403, description=check[1])
             params = {
                 'time': data["params"].get('time'),
-                'teacher_id': data["params"].get('teacher'),
-                'classroom_id': data["params"].get('classroom'),
-                'subject_id': data["params"].get('subject'),
+                'teacher_id': data["params"].get('teacher_id'),
+                'classroom_id': data["params"].get('classroom_id'),
+                'subject_id': data["params"].get('subject_id'),
                 'type_id': data["params"].get('type')
             }
-            if params['faculty_id']:
-                if not Faculty.query.get(params["faculty_id"]):
-                    return abort(404, description=f"faculty {params['faculty_id']} is not found")
+            if params['time'] > 8:
+                return abort(400, jsonify({'subject': subject, 'code': '3', 'message': 'Too long time'}))
+            if params['teacher_id']:
+                if not Teacher.query.get(params["teacher_id"]):
+                    return abort(404, description=f"faculty {params['teacher_id']} is not found")
+            if params['classroom_id']:
+                if not Classroom.query.get(params["classroom_id"]):
+                    return abort(404, description=f"classroom {params['classroom_id']} is not found")
+            if params['subject_id']:
+                if not Subject.query.get(params["subject_id"]):
+                    return abort(404, description=f"subject_id {params['subject_id']} is not found")
             found.update(**normalize_params(params,True))
         elif subject == 'user':
-
             found = User.query.get_or_404(data['id'])
             check = check_code(data.get('code'))
             if not check[0]:
@@ -188,21 +198,52 @@ def edit_subject(subject):
             params = {
                 'type_id': data["params"].get('type_id'),
                 'link': data["params"].get('link')
+
             }
             if params['type_id'] is None:
                 params['type_id'] = User.type_id
             # 0 - нет 1 студент 2 учитель 3 админ
-            if params['type_id'] < 4:
+            if params['type_id'] > 3:
                 return abort(400,description="type_id must be low 3")
             if params['type_id'] == 1:
-                if not Corpus.query.get(params["student"]):
-                    return abort(404, description=f"student {params['student']} is not found")
-            elif params['type_id'] == 2:
-                if not Corpus.query.get(params["teacher"]):
-                    return abort(404, description=f"teacher {params['student']} is not found")
-            found.update(**normalize_params(params,True))
-        save_commit_session()
+                print(1)
+                if not Student.query.get(params["link"]):
+                    print(2)
+                    return abort(404, description=f"student {params['link']} is not found")
 
+            elif params['type_id'] == 2:
+                if not Teacher.query.get(params["link"]):
+                    return abort(404, description=f"teacher {params['link']} is not found")
+            found.update(**normalize_params(params,True))
+        elif subject == 'consult':
+            found = Consult.query.get_or_404(data['id'])
+            params = {
+                'name': data["params"].get['name'],
+                'teacher_id': data["params"].get('teacher'),
+                'classroom_id': data["params"].get('classroom'),
+                'timetable_id': data["params"].get('subject'),
+                'count_place': data["params"].get('count_place'),
+                'start_time': data["params"].get('start_time'),
+                'end_time': data["params"].get('end_time')
+            }
+            if params['start_time'] is not None:
+                if params['start_time'] < datetime.now():
+                    return abort(400, description="start_time is last")
+            if params['end_time'] is not None:
+                if params['end_time'] < datetime.now():
+                    return abort(400, description="end_time is last")
+            if params['teacher_id']:
+                if not Teacher.query.get(params["teacher_id"]):
+                    return abort(404, description=f"faculty {params['teacher_id']} is not found")
+            if params['classroom_id']:
+                if not Classroom.query.get(params["classroom_id"]):
+                    return abort(404, description=f"classroom {params['classroom_id']} is not found")
+            if params['subject_id']:
+                if not Subject.query.get(params["subject_id"]):
+                    return abort(404, description=f"subject_id {params['subject_id']} is not found")
+            found.update(**normalize_params(params))
+        save_commit_session()
+        return jsonify({'subject': subject, 'code': '0'})
     except KeyError as e:
         print(1212)
         return abort(400, f"Invalid data {e}")
@@ -300,14 +341,28 @@ def new_subject(subject):
 
             if found:
                 return jsonify({'subject': subject, 'code': '7', 'message': 'Already exits'})
-            new = ConsultRegistration(consult_id=data['consult'], student_id=data['student'])
+            if Consult.query.get(data['consult']):
+                if Student.query.get(data['group']):
+                    new = ConsultRegistration(consult_id=data['consult'], student_id=data['student'])
+                else:
+                    return abort(404, description=f"student {data['student']} is not found")
+            else:
+                return abort(404, description=f"consult {data['consult']} is not found")
+
         elif subject == "timetable_groups":
             found = TimetableGroup.query.filter_by(timetable_id=data['timetable'],
                                                    group_id=data['group']).first()
 
             if found:
                 return jsonify({'subject': subject, 'code': '7', 'message': 'Already exits'})
-            new = TimetableGroup(timetable_id=data['timetable'], group_id=data['group'])
+            if Timetable.query.get(data['timetable']):
+                if Group.query.get(data['group']):
+                    new = TimetableGroup(timetable_id=data['timetable'], group_id=data['group'])
+                else:
+                    return abort(404, description=f"group {data['group']} is not found")
+            else:
+                return abort(404, description=f"timetable {data['timetable']} is not found")
+
 
         else:
             return abort(400, description="Subject is not found")
