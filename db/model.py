@@ -7,10 +7,14 @@ db = SQLAlchemy()
 class Corpus(db.Model):
     __tablename__ = "corpus"
 
+
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.Text)
 
     classrooms = db.relationship("Classroom", backref="corpus", lazy=True)
+    def update(self, **kwargs):
+        for key, value in kwargs.items():
+            setattr(self, key, value)
 
 
 class Classroom(db.Model):
@@ -19,6 +23,9 @@ class Classroom(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.Text)
     corpus_id = db.Column("corpus", db.Integer, db.ForeignKey("corpus.id"))
+    def update(self, **kwargs):
+        for key, value in kwargs.items():
+            setattr(self, key, value)
 
 
 class Faculty(db.Model):
@@ -31,6 +38,9 @@ class Faculty(db.Model):
     classroom = db.relationship("Classroom")
     teachers = db.relationship("Teacher", backref="faculty", lazy=True)
     subjects = db.relationship("Subject", backref="faculty", lazy=True)
+    def update(self, **kwargs):
+        for key, value in kwargs.items():
+            setattr(self, key, value)
 
 
 class Group(db.Model):
@@ -40,6 +50,9 @@ class Group(db.Model):
     name = db.Column(db.Text)
 
     students = db.relationship("Student", backref="group", lazy=True)
+    def update(self, **kwargs):
+        for key, value in kwargs.items():
+            setattr(self, key, value)
 
 
 class Student(db.Model):
@@ -50,6 +63,9 @@ class Student(db.Model):
     group_id = db.Column("group", db.Integer, db.ForeignKey("group.id"))
 
     registrations = db.relationship("ConsultRegistration", backref="student", lazy=True)
+    def update(self, **kwargs):
+        for key, value in kwargs.items():
+            setattr(self, key, value)
 
 
 class Teacher(db.Model):
@@ -60,6 +76,9 @@ class Teacher(db.Model):
     faculty_id = db.Column("faculty", db.Integer, db.ForeignKey("faculty.id"))
 
     timetables = db.relationship("Timetable", backref="teacher", lazy=True)
+    def update(self, **kwargs):
+        for key, value in kwargs.items():
+            setattr(self, key, value)
 
 
 class Subject(db.Model):
@@ -68,6 +87,9 @@ class Subject(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.Text)
     faculty_id = db.Column("faculty", db.Integer, db.ForeignKey("faculty.id"))
+    def update(self, **kwargs):
+        for key, value in kwargs.items():
+            setattr(self, key, value)
 
 
 class Timetable(db.Model):
@@ -89,6 +111,9 @@ class Timetable(db.Model):
 
     groups = db.relationship("TimetableGroup", backref="timetable", lazy=True)
     consult = db.relationship("Consult", backref="timetable", uselist=False)
+    def update(self, **kwargs):
+        for key, value in kwargs.items():
+            setattr(self, key, value)
 
 
 class Consult(db.Model):
@@ -111,6 +136,9 @@ class Consult(db.Model):
     teacher = db.relationship("Teacher")
 
     registrations = db.relationship("ConsultRegistration", backref="consult", lazy=True)
+    def update(self, **kwargs):
+        for key, value in kwargs.items():
+            setattr(self, key, value)
 
 
 class User(db.Model):
@@ -122,6 +150,9 @@ class User(db.Model):
     type_id = db.Column("type", db.Integer)
 
     link = db.Column(db.Integer)
+    def update(self, **kwargs):
+        for key, value in kwargs.items():
+            setattr(self, key, value)
 
 
 class ConsultRegistration(db.Model):
@@ -134,6 +165,9 @@ class ConsultRegistration(db.Model):
         db.DateTime,
         default=datetime.now()
     )
+    def update(self, **kwargs):
+        for key, value in kwargs.items():
+            setattr(self, key, value)
 
 
 class TimetableGroup(db.Model):
@@ -151,7 +185,11 @@ class TimetableGroup(db.Model):
         primary_key=True
     )
 
+
     group = db.relationship("Group")
+    def update(self, **kwargs):
+        for key, value in kwargs.items():
+            setattr(self, key, value)
 def save_commit_session(logging=''):
     try:
         db.session.commit()
