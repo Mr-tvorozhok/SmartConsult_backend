@@ -7,6 +7,8 @@ from config import *
 from flask_apscheduler import APScheduler
 from apscheduler.schedulers.background import BackgroundScheduler
 from db.model import *
+
+from func.search import universal_search
 import logging
 
 BASE_DIR = os.path.abspath(os.path.dirname(__file__))
@@ -24,7 +26,14 @@ print('connected')
 
 @app.before_request
 def check_secret():
+    if PRINT_REQUESTS:
+        print("headers:", dict(request.headers))
+        print("content_type:", request.content_type)
+        print("raw:", request.data)
+        print("json:", request.get_json(silent=True))
+        print()
     if CHECK_PASSWORD:
+
         # Проверяем secret для всех запросов, кроме опциональных исключений
         if request.endpoint in ['static', 'login']:  # исключения
             return None
@@ -35,7 +44,7 @@ def check_secret():
             abort(401, description="Invalid or missing secret")
 
 
-def normalize_params(params,del_none=False):
+def normalize_params(params, del_none=False):
     new_params = {}
 
     for key, value in params.items():
@@ -53,15 +62,272 @@ def normalize_params(params,del_none=False):
     return new_params
 
 
-@app.route("/edit/<subject>", methods=['POST'])
-def edit_subject(subject):
+@app.route("/get/<subject>", methods=['GET'])
+def get_subject(subject):
+    # User.query.filter(User.login.ilike("%alex%")).all()
+    data = request.json
     admin_code = "test123"
+
     def check_code(code):
         if code is None:
             return (False, 'for this subject need "code"')
         if code != admin_code:
             return (False, 'code is инвалид')
         return (True, '')
+
+    primer = {'id': 1,
+              'code': '123',  # для ограничения прав
+              'params': {'id': 1, 'param2': 2},  # поиск параметров
+              'func': test
+              }
+    del primer
+    print(data)
+    if subject == "faculty":
+        found = universal_search(
+            Faculty,
+            data["params"],
+            like_fields=["name"]
+        )
+        # p = data["params"]
+        #
+        # if p.get("id"):
+        #     params.append(Faculty.id == p.get("id"))
+        # if p.get("name"):
+        #     params.append(Faculty.name.ilike(f"%{p.get('name')}%"))
+        # if p.get("classroom_id"):
+        #     params.append(Faculty.classroom_id == p.get("classroom_id"))
+        #
+        # found = Faculty.query.filter(*params).all()
+
+        if found['total']!=0:
+            ret = {'subject': subject, 'code': 0, 'items': {}}
+            print(found)
+            for i in found['items']:
+                it = {
+                    i.id: {
+                        'name': i.name,
+                        'classroom_id': i.classroom_id}
+                }
+                print(it)
+                ret['items'].update(it.copy())
+            return ret
+        return {'subject': subject, 'code': 2, 'items': {}}
+    elif subject == 'classroom':
+        found = universal_search(
+            Classroom,
+            data["params"],
+            like_fields=["name"]
+        )
+
+        if found['total']!=0:
+            ret = {'subject': subject, 'code': 0, 'items': {}}
+            for i in found['items']:
+                it = {i.id: {
+                    'name': i.name,
+                    'corpus_id': i.corpus_id}
+                }
+                ret['items'].update(it)
+            return ret
+        return {'subject': subject, 'code': 2, 'items': {}}
+    elif subject == 'corpus':
+        found = universal_search(
+            Corpus,
+            data["params"],
+            like_fields=["name"]
+        )
+        if found['total']!=0:
+            ret = {'subject': subject, 'code': 0, 'items': {}}
+            for i in found['items']:
+                it = {
+                    i.id: {
+                    'name': i.name}
+                }
+                ret['items'].update(it)
+            return ret
+        return {'subject': subject, 'code': 2, 'items': {}}
+    elif subject == 'teacher':
+        found = universal_search(
+            Teacher,
+            data["params"],
+            like_fields=["name"]
+        )
+
+        if found['total']!=0:
+            ret = {'subject': subject, 'code': 0, 'items': {}}
+            for i in found['items']:
+                it = {
+                    i.id: {
+
+                        'name': i.name,
+                        'faculty_id': i.faculty_id}
+                }
+                ret['items'].update(it)
+            return ret
+        return {'subject': subject, 'code': 2, 'items': {}}
+    elif subject == 'group':
+        found = universal_search(
+            Group,
+            data["params"],
+            like_fields=["name"]
+        )
+
+        if found['total']!=0:
+            ret = {'subject': subject, 'code': 0, 'items': {}}
+            for i in found['items']['items']:
+                it = {
+                    i.id: {
+
+                        'name': i.name}
+                }
+                ret['items'].update(it)
+            return ret
+        return {'subject': subject, 'code': 2, 'items': {}}
+    elif subject == 'student':
+        found = universal_search(
+            Student,
+            data["params"],
+            like_fields=["name"]
+        )
+
+        if found['total']!=0:
+            ret = {'subject': subject, 'code': 0, 'items': {}}
+            for i in found['items']:
+                it = {
+                    i.id: {
+
+                        'name': i.name,
+                        'group_id': i.group_id}
+                }
+                ret['items'].update(it)
+            return ret
+        return {'subject': subject, 'code': 2, 'items': {}}
+    elif subject == 'subject':
+        found = universal_search(
+            Subject,
+            data["params"],
+            like_fields=["name"]
+        )
+        if found['total']!=0:
+            ret = {'subject': subject, 'code': 0, 'items': {}}
+            for i in found['items']:
+                it = {
+                    i.id: {
+
+                        'name': i.name,
+                        'faculty_id': i.faculty_id}
+                }
+                ret['items'].update(it)
+            return ret
+        return {'subject': subject, 'code': 2, 'items': {}}
+    elif subject == 'timetable':
+        found = universal_search(
+            Timetable,
+            data["params"],
+        )
+
+        if found['total']!=0:
+            ret = {'subject': subject, 'code': 0, 'items': {}}
+            for i in found['items']:
+                it = {
+                    i.id: {
+                    'time': i.time,
+                    'teacher_id': i.teacher_id,
+                    'classroom_id': i.classroom_id,
+                    'subject_id': i.subject_id,
+                    'type_id': i.type_id}
+                }
+                ret['items'].update(it)
+            return ret
+        return {'subject': subject, 'code': 2, 'items': {}}
+    elif subject == 'user':
+        if data["params"].get('type_id') < 3:
+
+            found = universal_search(
+                User,
+                data["params"],
+            )
+        else:
+            return abort(400, description="type_id > 3")
+
+        if found['total']!=0:
+            ret = {'subject': subject, 'code': 0, 'items': {}}
+            for i in found['items']:
+                it = {
+                    i.id: {
+                    'name': i.name,
+                    'corpus_id': i.corpus_id}
+                }
+                ret['items'].update(it)
+            return ret
+        return {'subject': subject, 'code': 2, 'items': {}}
+    elif subject == 'consult':
+        found = universal_search(
+            Timetable,
+            data["params"],
+            like_fields=["name"]
+        )
+
+        if found['total']!=0:
+            ret = {'subject': subject, 'code': 0, 'items': {}}
+            for i in found['items']:
+                it = {
+                    i.id: {
+                    'time': i.time,
+                    'timetable_id': i.timetable_id,
+                    'teacher_id': i.teacher_id,
+                    'classroom_id': i.classroom_id,
+                    'count_place': i.count_place,
+                    'start_time': i.start_time,
+                    'end_time': i.end_time}
+                }
+                ret['items'].update(it)
+            return ret
+        return {'subject': subject, 'code': 2, 'items': {}}
+    elif subject == 'consult_registrations':
+        found = universal_search(
+            ConsultRegistration,
+            data["params"],
+        )
+        if found['total']!=0:
+            ret = {'subject': subject, 'code': 0, 'items': []}
+            for i in found['items']:
+                it = {
+                    'consult_id': i.consult_id,
+                    'student_id': i.student_id
+                }
+                ret['items'].append(it)
+            return ret
+        return {'subject': subject, 'code': 2, 'items': {}}
+    elif subject == "timetable_groups":
+        found = universal_search(
+            TimetableGroup,
+            data["params"],
+        )
+        if found['total']!=0:
+            ret = {'subject': subject, 'code': 0, 'items': []}
+            for i in found['items']:
+                it = {
+                    'timetable_id': i.timetable_id,
+                    'group_id': i.group_id
+                }
+                ret['items'].append(it)
+            return ret
+        return {'subject': subject, 'code': 2, 'items': {}}
+    else:
+        return abort(400, description="Subject is not found")
+
+
+@app.route("/edit/<subject>", methods=['POST'])
+def edit_subject(subject):
+    admin_code = "test123"
+
+    def check_code(code):
+        if code is None:
+            return (False, 'for this subject need "code"')
+        if code != admin_code:
+            return (False, 'code is инвалид')
+        return (True, '')
+
     try:
         primer = {'id': 1,
                   'code': '123',  # для ограничения прав
@@ -85,7 +351,7 @@ def edit_subject(subject):
             if params['classroom_id']:
                 if not Classroom.query.get(params["classroom_id"]):
                     return abort(404, description=f"classroom {params['classroom_id']} is not found")
-            found.update(**normalize_params(params,True))
+            found.update(**normalize_params(params, True))
         elif subject == 'classroom':
 
             found = Classroom.query.get_or_404(data['id'])
@@ -102,8 +368,8 @@ def edit_subject(subject):
                 if not Corpus.query.get(params["corpus_id"]):
                     return abort(404, description=f"corpus {params['corpus_id']} is not found")
             print(31)
-            print(normalize_params(params,True))
-            found.update(**normalize_params(params,True))
+            print(normalize_params(params, True))
+            found.update(**normalize_params(params, True))
         elif subject == 'corpus':
 
             found = Corpus.query.get_or_404(data['id'])
@@ -113,7 +379,7 @@ def edit_subject(subject):
             params = {
                 'name': data["params"].get('name')
             }
-            found.update(**normalize_params(params,True))
+            found.update(**normalize_params(params, True))
         elif subject == 'teacher':
 
             found = Teacher.query.get_or_404(data['id'])
@@ -127,7 +393,7 @@ def edit_subject(subject):
             if params['faculty_id']:
                 if not Faculty.query.get(params["faculty_id"]):
                     return abort(404, description=f"faculty {params['faculty_id']} is not found")
-            found.update(**normalize_params(params,True))
+            found.update(**normalize_params(params, True))
         elif subject == 'group':
             found = Group.query.get_or_404(data['id'])
             check = check_code(data.get('code'))
@@ -136,7 +402,7 @@ def edit_subject(subject):
             params = {
                 'name': data["params"].get('name')
             }
-            found.update(**normalize_params(params,True))
+            found.update(**normalize_params(params, True))
         elif subject == 'student':
 
             found = Student.query.get_or_404(data['id'])
@@ -151,7 +417,7 @@ def edit_subject(subject):
             if params['group_id']:
                 if not Group.query.get(params["group_id"]):
                     return abort(404, description=f"group {params['group_id']} is not found")
-            found.update(**normalize_params(params,True))
+            found.update(**normalize_params(params, True))
         elif subject == 'subject':
 
             found = Subject.query.get_or_404(data['id'])
@@ -165,7 +431,7 @@ def edit_subject(subject):
             if params['faculty_id']:
                 if not Faculty.query.get(params["faculty_id"]):
                     return abort(404, description=f"faculty {params['faculty_id']} is not found")
-            found.update(**normalize_params(params,True))
+            found.update(**normalize_params(params, True))
         elif subject == 'timetable':
             found = Timetable.query.get_or_404(data['id'])
             check = check_code(data.get('code'))
@@ -189,7 +455,7 @@ def edit_subject(subject):
             if params['subject_id']:
                 if not Subject.query.get(params["subject_id"]):
                     return abort(404, description=f"subject_id {params['subject_id']} is not found")
-            found.update(**normalize_params(params,True))
+            found.update(**normalize_params(params, True))
         elif subject == 'user':
             found = User.query.get_or_404(data['id'])
             check = check_code(data.get('code'))
@@ -204,7 +470,7 @@ def edit_subject(subject):
                 params['type_id'] = User.type_id
             # 0 - нет 1 студент 2 учитель 3 админ
             if params['type_id'] > 3:
-                return abort(400,description="type_id must be low 3")
+                return abort(400, description="type_id must be low 3")
             if params['type_id'] == 1:
                 print(1)
                 if not Student.query.get(params["link"]):
@@ -214,7 +480,7 @@ def edit_subject(subject):
             elif params['type_id'] == 2:
                 if not Teacher.query.get(params["link"]):
                     return abort(404, description=f"teacher {params['link']} is not found")
-            found.update(**normalize_params(params,True))
+            found.update(**normalize_params(params, True))
         elif subject == 'consult':
             found = Consult.query.get_or_404(data['id'])
             params = {
@@ -243,7 +509,7 @@ def edit_subject(subject):
                     return abort(404, description=f"subject_id {params['subject_id']} is not found")
             found.update(**normalize_params(params))
         save_commit_session()
-        return jsonify({'subject': subject, 'code': '0'})
+        return jsonify({'subject': subject, 'code': 0})
     except KeyError as e:
         print(1212)
         return abort(400, f"Invalid data {e}")
@@ -255,48 +521,48 @@ def edit_subject(subject):
 
 @app.route('/new/<subject>', methods=['POST'])
 def new_subject(subject):
-    data = request.json
+    data = request.get_json()
     print(data)
     try:
 
         if subject == "faculty":
             found = Faculty.query.filter_by(name=data['name']).first()
             if found:
-                return jsonify({'subject': subject, 'code': '7', 'message': 'Already exits', 'id': found.id})
+                return jsonify({'subject': subject, 'code': 7, 'message': 'Already exits', 'id': found.id})
             classroom_id = data.get('classroom')
             new = Faculty(name=data['name'], classroom_id=int(classroom_id) if classroom_id else None)
         elif subject == 'classroom':
             found = Classroom.query.filter_by(name=data['name']).first()
             if found:
-                return jsonify({'subject': subject, 'code': '7', 'message': 'Already exits', 'id': found.id})
+                return jsonify({'subject': subject, 'code': 7, 'message': 'Already exits', 'id': found.id})
             corpus_id = data.get('corpus')
             new = Classroom(name=data['name'], corpus_id=int(corpus_id) if corpus_id else None)
         elif subject == 'corpus':
             found = Corpus.query.filter_by(name=data['name']).first()
             if found:
-                return jsonify({'subject': subject, 'code': '7', 'message': 'Already exits', 'id': found.id})
+                return jsonify({'subject': subject, 'code': 7, 'message': 'Already exits', 'id': found.id})
             new = Corpus(name=data['name'])
         elif subject == 'teacher':
             found = Teacher.query.filter_by(name=data['name']).first()
             if found:
-                return jsonify({'subject': subject, 'code': '7', 'message': 'Already exits', 'id': found.id})
+                return jsonify({'subject': subject, 'code': 7, 'message': 'Already exits', 'id': found.id})
             faculty_id = data.get('faculty')
             new = Teacher(name=data['name'], faculty_id=int(faculty_id) if faculty_id else None)
         elif subject == 'group':
             found = Group.query.filter_by(name=data['name']).first()
             if found:
-                return jsonify({'subject': subject, 'code': '7', 'message': 'Already exits', 'id': found.id})
+                return jsonify({'subject': subject, 'code': 7, 'message': 'Already exits', 'id': found.id})
             new = Group(name=data['name'])
         elif subject == 'student':
             found = Student.query.filter_by(name=data['name']).first()
             if found:
-                return jsonify({'subject': subject, 'code': '7', 'message': 'Already exits', 'id': found.id})
+                return jsonify({'subject': subject, 'code': 7, 'message': 'Already exits', 'id': found.id})
             group_id = data.get('group')
             new = Student(name=data['name'], group_id=int(group_id) if group_id else None)
         elif subject == 'subject':
             found = Subject.query.filter_by(name=data['name']).first()
             if found:
-                return jsonify({'subject': subject, 'code': '7', 'message': 'Already exits', 'id': found.id})
+                return jsonify({'subject': subject, 'code': 7, 'message': 'Already exits', 'id': found.id})
             faculty_id = data.get('faculty')
             new = Subject(name=data['name'], faculty_id=int(faculty_id) if faculty_id else None)
         elif subject == 'timetable':
@@ -340,7 +606,7 @@ def new_subject(subject):
             found = ConsultRegistration.query.filter_by(consult_id=data['consult'], student_id=data['student']).first()
 
             if found:
-                return jsonify({'subject': subject, 'code': '7', 'message': 'Already exits'})
+                return jsonify({'subject': subject, 'code': 7, 'message': 'Already exits'})
             if Consult.query.get(data['consult']):
                 if Student.query.get(data['group']):
                     new = ConsultRegistration(consult_id=data['consult'], student_id=data['student'])
@@ -354,7 +620,7 @@ def new_subject(subject):
                                                    group_id=data['group']).first()
 
             if found:
-                return jsonify({'subject': subject, 'code': '7', 'message': 'Already exits'})
+                return jsonify({'subject': subject, 'code': 7, 'message': 'Already exits'})
             if Timetable.query.get(data['timetable']):
                 if Group.query.get(data['group']):
                     new = TimetableGroup(timetable_id=data['timetable'], group_id=data['group'])
@@ -369,8 +635,8 @@ def new_subject(subject):
         db.session.add(new)
         save_commit_session()
         if subject == 'consult_registrations' or subject == 'timetable_groups':
-            return jsonify({'subject': subject, 'code': '0'})
-        return jsonify({'subject': subject, 'code': '0', 'id': new.id})
+            return jsonify({'subject': subject, 'code': 0})
+        return jsonify({'subject': subject, 'code': 0, 'id': new.id})
     except KeyError as e:
         print(1212)
         return abort(400, f"Invalid data {e}")
