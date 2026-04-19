@@ -6,4 +6,7 @@ DB_PORT = 5432
 
 DB_LOCAL = True
 
-CHECK_PASSWORD = True
+CHECK_PASSWORD = False
+PRINT_REQUESTS = False
+
+MAX_ITEMS = 20 # максимальное кол-во элементов возвращаемое /get
