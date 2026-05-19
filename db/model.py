@@ -146,6 +146,8 @@ class User(db.Model):
 
     id = db.Column(db.Integer, primary_key=True)
     login = db.Column(db.Text)
+    password = db.Column(db.Text)
+    email = db.Column(db.Text)
 
     type_id = db.Column("type", db.Integer)
 

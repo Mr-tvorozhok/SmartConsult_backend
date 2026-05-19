@@ -173,7 +173,7 @@ def get_subject(subject):
 
         if found['total']!=0:
             ret = {'subject': subject, 'code': 0, 'items': {}}
-            for i in found['items']['items']:
+            for i in found['items']:
                 it = {
                     i.id: {
 
@@ -262,7 +262,7 @@ def get_subject(subject):
         return {'subject': subject, 'code': 2, 'items': {}}
     elif subject == 'consult':
         found = universal_search(
-            Timetable,
+            Consult,
             data["params"],
             like_fields=["name"]
         )
@@ -363,11 +363,9 @@ def edit_subject(subject):
                 'name': data["params"].get('name'),
                 'corpus_id': data["params"].get('corpus_id')
             }
-            print(12)
             if params['corpus_id']:
                 if not Corpus.query.get(params["corpus_id"]):
                     return abort(404, description=f"corpus {params['corpus_id']} is not found")
-            print(31)
             print(normalize_params(params, True))
             found.update(**normalize_params(params, True))
         elif subject == 'corpus':
@@ -463,8 +461,9 @@ def edit_subject(subject):
                 return abort(403, description=check[1])
             params = {
                 'type_id': data["params"].get('type_id'),
-                'link': data["params"].get('link')
-
+                'link': data["params"].get('link'),
+                'password':data["params"].get('password'),
+                'email':data["params"].get('email')
             }
             if params['type_id'] is None:
                 params['type_id'] = User.type_id
@@ -482,9 +481,13 @@ def edit_subject(subject):
                     return abort(404, description=f"teacher {params['link']} is not found")
             found.update(**normalize_params(params, True))
         elif subject == 'consult':
+
             found = Consult.query.get_or_404(data['id'])
+            check = check_code(data.get('code'))
+            if not check[0]:
+                return abort(403, description=check[1])
             params = {
-                'name': data["params"].get['name'],
+                'name': data["params"].get('name'),
                 'teacher_id': data["params"].get('teacher'),
                 'classroom_id': data["params"].get('classroom'),
                 'timetable_id': data["params"].get('subject'),
@@ -504,7 +507,7 @@ def edit_subject(subject):
             if params['classroom_id']:
                 if not Classroom.query.get(params["classroom_id"]):
                     return abort(404, description=f"classroom {params['classroom_id']} is not found")
-            if params['subject_id']:
+            if params['timetable_id']:
                 if not Subject.query.get(params["subject_id"]):
                     return abort(404, description=f"subject_id {params['subject_id']} is not found")
             found.update(**normalize_params(params))
@@ -584,7 +587,19 @@ def new_subject(subject):
 
 
         elif subject == 'user':
-            new = User(login=data['login'], type_id=int(data['type']))
+            found = Subject.query.filter_by(name=data['login']).first()
+            if found:
+                return jsonify({'subject': subject, 'code': 7, 'message': 'Already exits', 'id': found.id})
+            params = {
+                'login': data['name'],
+                'email': data.get('email'),
+                'password': data.get('password'),
+            }
+            if params['email'] is not None:
+                if not Subject.query.filter_by(name=params['email']).first():
+                    return jsonify({'subject': subject, 'code': 8, 'message': 'Already exits', 'id': found.id})
+
+            new = User(**normalize_params(params))
         elif subject == 'consult':
             params = {
                 'name': data['name'],
@@ -608,7 +623,7 @@ def new_subject(subject):
             if found:
                 return jsonify({'subject': subject, 'code': 7, 'message': 'Already exits'})
             if Consult.query.get(data['consult']):
-                if Student.query.get(data['group']):
+                if Student.query.get(data['student']):
                     new = ConsultRegistration(consult_id=data['consult'], student_id=data['student'])
                 else:
                     return abort(404, description=f"student {data['student']} is not found")
