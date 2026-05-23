@@ -124,7 +124,13 @@ def get_subject(subject):
             for i in found['items']:
                 it = {i.id: {
                     'name': i.name,
-                    'corpus_id': i.corpus_id}
+                    'corpus_id': i.corpus_id,
+                    'count': i.count,
+                    'type': i.type,
+                    'type_doska': i.type_doska,
+                    'screen': i.screen,
+                    'info': i.info,
+                }
                 }
                 ret['items'].update(it)
             return ret
@@ -261,29 +267,25 @@ def get_subject(subject):
             return ret
         return {'subject': subject, 'code': 2, 'items': {}}
     elif subject == 'consult':
-        found = universal_search(
-            Consult,
-            data["params"],
-            like_fields=["name"]
-        )
+        found = universal_search(Consult, data["params"], like_fields=["name"])
 
-        if found['total']!=0:
+        if found['total'] != 0:
             ret = {'subject': subject, 'code': 0, 'items': {}}
             for i in found['items']:
-                it = {
-                    i.id: {
-                    'time': i.time,
+                ret['items'][i.id] = {
+                    'name': i.name,
                     'timetable_id': i.timetable_id,
                     'teacher_id': i.teacher_id,
                     'classroom_id': i.classroom_id,
                     'count_place': i.count_place,
-                    'start_time': i.start_time,
-                    'end_time': i.end_time}
+                    'start_time': i.start_time.isoformat() if i.start_time else None,
+                    'end_time': i.end_time.isoformat() if i.end_time else None,
                 }
                 ret['items'].update(it)
             return ret
         return {'subject': subject, 'code': 2, 'items': {}}
     elif subject == 'consult_registrations':
+
         found = universal_search(
             ConsultRegistration,
             data["params"],
@@ -359,9 +361,15 @@ def edit_subject(subject):
 
             if not check[0]:
                 return abort(403, description=check[1])
+
             params = {
                 'name': data["params"].get('name'),
-                'corpus_id': data["params"].get('corpus_id')
+                'count': data["params"].get('count'),
+                'type': data["params"].get('type'),
+                'type_doska': data["params"].get('type_doska'),
+                'screen': data["params"].get('screen'),
+                'info': data["params"].get('info'),
+                'corpus_id' : data["params"].get('corpus_id')
             }
             if params['corpus_id']:
                 if not Corpus.query.get(params["corpus_id"]):
@@ -538,8 +546,17 @@ def new_subject(subject):
             found = Classroom.query.filter_by(name=data['name']).first()
             if found:
                 return jsonify({'subject': subject, 'code': 7, 'message': 'Already exits', 'id': found.id})
-            corpus_id = data.get('corpus')
-            new = Classroom(name=data['name'], corpus_id=int(corpus_id) if corpus_id else None)
+
+            params = {
+                'name': data['name'],
+                'count': data.get('count'),
+                'type': data.get('type'),
+                'type_doska': data.get('type_doska'),
+                'screen': data.get('screen'),
+                'info': data.get('info'),
+                'corpus_id' : data.get('corpus')
+            }
+            new = Classroom(**normalize_params(params))
         elif subject == 'corpus':
             found = Corpus.query.filter_by(name=data['name']).first()
             if found:
@@ -611,10 +628,10 @@ def new_subject(subject):
                 'end_time': data.get('end_time')
             }
             if params['start_time'] is not None:
-                if params['start_time'] < datetime.now():
+                if datetime.fromisoformat(params['start_time']) < datetime.now():
                     return abort(400, description="start_time is last")
             if params['end_time'] is not None:
-                if params['end_time'] < datetime.now():
+                if datetime.fromisoformat(params['end_time']) < datetime.now():
                     return abort(400, description="end_time is last")
             new = Consult(**normalize_params(params))
         elif subject == 'consult_registrations':
