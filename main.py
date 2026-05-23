@@ -7,6 +7,10 @@ from config import *
 from flask_apscheduler import APScheduler
 from apscheduler.schedulers.background import BackgroundScheduler
 from db.model import *
+from werkzeug.security import (
+    generate_password_hash,
+    check_password_hash
+)
 
 from func.search import universal_search
 import logging
@@ -60,12 +64,25 @@ def normalize_params(params, del_none=False):
             new_params[key] = value
 
     return new_params
+@app.route("/check_password_user",methods=['GET'])
+def check_password_user():
+    data = request.json
+    found = User.query.filter_by(login=data['login']).first()
+    if found:
+        if check_password_hash(found.password, data["passwd"]):
+            return jsonify({'code':0})
+        else:
+            return jsonify({'code': 1,"message":"not true passwd"})
+    else:
+        return jsonify({'code': 2, "message": "not found"})
 
 
 @app.route("/get/<subject>", methods=['GET'])
 def get_subject(subject):
     # User.query.filter(User.login.ilike("%alex%")).all()
     data = request.json
+    if not data or "params" not in data:
+        return abort(400, description='need "params" in request body')
     admin_code = "test123"
 
     def check_code(code):
@@ -246,24 +263,23 @@ def get_subject(subject):
             return ret
         return {'subject': subject, 'code': 2, 'items': {}}
     elif subject == 'user':
-        if data["params"].get('type_id') < 3:
 
-            found = universal_search(
-                User,
-                data["params"],
-            )
-        else:
-            return abort(400, description="type_id > 3")
+        requested_type = data["params"].get('type_id')
+        # запрещаем листинг админов (type_id=3), но не падаем если фильтр не задан
+        if requested_type is not None and requested_type >= 3:
+            return abort(403, description="cannot list users with type_id >= 3")
 
-        if found['total']!=0:
+        found = universal_search(User, data["params"])
+
+        if found['total'] != 0:
             ret = {'subject': subject, 'code': 0, 'items': {}}
             for i in found['items']:
-                it = {
-                    i.id: {
-                    'name': i.name,
-                    'corpus_id': i.corpus_id}
+                ret['items'][i.id] = {
+                    'login': i.login,
+                    'email': i.email,
+                    'type_id': i.type_id,
+                    'link': i.link,
                 }
-                ret['items'].update(it)
             return ret
         return {'subject': subject, 'code': 2, 'items': {}}
     elif subject == 'consult':
@@ -281,7 +297,6 @@ def get_subject(subject):
                     'start_time': i.start_time.isoformat() if i.start_time else None,
                     'end_time': i.end_time.isoformat() if i.end_time else None,
                 }
-                ret['items'].update(it)
             return ret
         return {'subject': subject, 'code': 2, 'items': {}}
     elif subject == 'consult_registrations':
@@ -604,16 +619,17 @@ def new_subject(subject):
 
 
         elif subject == 'user':
-            found = Subject.query.filter_by(name=data['login']).first()
+            found = User.query.filter_by(login=data['login']).first()
             if found:
                 return jsonify({'subject': subject, 'code': 7, 'message': 'Already exits', 'id': found.id})
             params = {
-                'login': data['name'],
+                'login': data['login'],
                 'email': data.get('email'),
-                'password': data.get('password'),
+                'password': generate_password_hash(data['password']),
             }
             if params['email'] is not None:
-                if not Subject.query.filter_by(name=params['email']).first():
+                found = User.query.filter_by(email=params['email']).first()
+                if found:
                     return jsonify({'subject': subject, 'code': 8, 'message': 'Already exits', 'id': found.id})
 
             new = User(**normalize_params(params))
