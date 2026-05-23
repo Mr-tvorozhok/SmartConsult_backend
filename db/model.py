@@ -23,6 +23,12 @@ class Classroom(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.Text)
     corpus_id = db.Column("corpus", db.Integer, db.ForeignKey("corpus.id"))
+    count = db.Column(db.Integer)
+    type = db.Column(db.Integer)
+    type_doska = db.Column(db.Integer)
+    screen = db.Column(db.Integer)
+    info = db.Column(db.Integer)
+
     def update(self, **kwargs):
         for key, value in kwargs.items():
             setattr(self, key, value)
@@ -105,9 +111,11 @@ class Timetable(db.Model):
     subject_id = db.Column("subject", db.Integer, db.ForeignKey("subject.id"))
 
     type_id = db.Column("type", db.Integer)
+    day = db.Column(db.DateTime)
 
     classroom = db.relationship("Classroom")
     subject = db.relationship("Subject")
+
 
     groups = db.relationship("TimetableGroup", backref="timetable", lazy=True)
     consult = db.relationship("Consult", backref="timetable", uselist=False)
