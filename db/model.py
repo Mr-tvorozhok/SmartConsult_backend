@@ -111,7 +111,7 @@ class Timetable(db.Model):
     subject_id = db.Column("subject", db.Integer, db.ForeignKey("subject.id"))
 
     type_id = db.Column("type", db.Integer)
-    day = db.Column(db.DateTime)
+    date = db.Column(db.Date)
 
     classroom = db.relationship("Classroom")
     subject = db.relationship("Subject")
@@ -122,6 +122,10 @@ class Timetable(db.Model):
     def update(self, **kwargs):
         for key, value in kwargs.items():
             setattr(self, key, value)
+    @property
+    def day_of_week(self):
+        """1=пн ... 7=вс. Вычисляется из date."""
+        return self.date.isoweekday() if self.date else None
 
 
 class Consult(db.Model):
@@ -147,6 +151,10 @@ class Consult(db.Model):
     def update(self, **kwargs):
         for key, value in kwargs.items():
             setattr(self, key, value)
+    @property
+    def day_of_week(self):
+        """1=пн ... 7=вс. Вычисляется из date."""
+        return self.date.isoweekday() if self.date else None
 
 
 class User(db.Model):
@@ -170,7 +178,7 @@ class ConsultRegistration(db.Model):
 
     consult_id = db.Column(db.Integer, db.ForeignKey("consult.id"), primary_key=True)
     student_id = db.Column(db.Integer, db.ForeignKey("student.id"), primary_key=True)
-
+    Time_registred = db.Column(db.DateTime)
     registration_time = db.Column(
         db.DateTime,
         default=datetime.now()
@@ -194,6 +202,7 @@ class TimetableGroup(db.Model):
         db.ForeignKey("group.id"),
         primary_key=True
     )
+    date = db.Column(db.Date)
 
 
     group = db.relationship("Group")
