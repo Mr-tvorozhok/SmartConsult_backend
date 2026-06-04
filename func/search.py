@@ -1,33 +1,26 @@
 from config import MAX_ITEMS
 
-def universal_search(model, params, like_fields=None, page=1, per_page=MAX_ITEMS):
-    if like_fields is None:
-        like_fields = []
 
-    query = model.query
+def universal_search(model, params, like_fields=None):
+    like_fields = like_fields or []
+    filters = []
 
-    for field, value in params.items():
-        if value in [None, ""]:
+    for key, value in (params or {}).items():
+        if value is None:
             continue
 
-        if not hasattr(model, field):
-            continue
-
-        column = getattr(model, field)
-
-        if field in like_fields:
-            query = query.filter(column.ilike(f"%{value}%"))
+        if key.endswith('__gte'):
+            filters.append(getattr(model, key[:-5]) >= value)
+        elif key.endswith('__lte'):
+            filters.append(getattr(model, key[:-5]) <= value)
+        elif key.endswith('__gt'):
+            filters.append(getattr(model, key[:-4]) > value)
+        elif key.endswith('__lt'):
+            filters.append(getattr(model, key[:-4]) < value)
+        elif key in like_fields:
+            filters.append(getattr(model, key).ilike(f"%{value}%"))
         else:
-            query = query.filter(column == value)
+            filters.append(getattr(model, key) == value)
 
-    total = query.count()
-
-    items = query.offset((page - 1) * per_page).limit(per_page).all()
-
-    return {
-        "items": items,
-        "total": total,
-        "page": page,
-        "per_page": per_page,
-        "pages": (total + per_page - 1) // per_page
-    }
+    items = model.query.filter(*filters).all()
+    return {'total': len(items), 'items': items}
