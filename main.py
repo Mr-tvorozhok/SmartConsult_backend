@@ -1,4 +1,5 @@
 import datetime
+from datetime import date
 import os
 
 from flask import request, Flask, abort, jsonify, json
@@ -13,6 +14,7 @@ from werkzeug.security import (
 )
 
 from func.search import universal_search
+from  func.Parse_week import parse_week_param
 import logging
 
 BASE_DIR = os.path.abspath(os.path.dirname(__file__))
@@ -243,9 +245,20 @@ def get_subject(subject):
             return ret
         return {'subject': subject, 'code': 2, 'items': {}}
     elif subject == 'timetable':
+        tt_params = dict(data["params"])
+
+        week_filter = tt_params.pop('week', None)
+        if week_filter:
+            bounds = parse_week_param(week_filter)
+            if bounds is None:
+                return abort(400, description="invalid 'week' (use 'today' or 'YYYY-MM-DD')")
+            monday, sunday = bounds
+            tt_params['date__gte'] = monday.isoformat()
+            tt_params['date__lte'] = sunday.isoformat()
+        print(12121,tt_params)
         found = universal_search(
             Timetable,
-            data["params"],
+            tt_params,
         )
 
         if found['total']!=0:
@@ -255,8 +268,10 @@ def get_subject(subject):
                     i.id: {
                     'time': i.time,
                     'teacher_id': i.teacher_id,
+                    'day_of_week': i.day_of_week,
                     'classroom_id': i.classroom_id,
                     'subject_id': i.subject_id,
+                    'date': date.strftime(i.date,'%Y-%m-%d'),
                     'type_id': i.type_id}
                 }
                 ret['items'].update(it)
@@ -316,9 +331,19 @@ def get_subject(subject):
             return ret
         return {'subject': subject, 'code': 2, 'items': {}}
     elif subject == "timetable_groups":
+        tt_params = dict(data["params"])
+
+        week_filter = tt_params.pop('week', None)
+        if week_filter:
+            bounds = parse_week_param(week_filter)
+            if bounds is None:
+                return abort(400, description="invalid 'week' (use 'today' or 'YYYY-MM-DD')")
+            monday, sunday = bounds
+            tt_params['date__gte'] = monday.isoformat()
+            tt_params['date__lte'] = sunday.isoformat()
         found = universal_search(
             TimetableGroup,
-            data["params"],
+            tt_params,
         )
         if found['total']!=0:
             ret = {'subject': subject, 'code': 0, 'items': []}
@@ -608,8 +633,15 @@ def new_subject(subject):
                 return abort(400, f"Invalid data")
             if data['time'] > 8:
                 return abort(400, jsonify({'subject': subject, 'code': '3', 'message': 'Too long time'}))
+            if not data.get('date'):
+                return abort(400, description="date required (YYYY-MM-DD)")
+            try:
+                date = datetime.fromisoformat(data['date']).date()
+            except (ValueError, TypeError):
+                return abort(400, description="invalid date, use YYYY-MM-DD")
             params = {
                 'time': data['time'],
+                'date': date,
                 'teacher_id': data.get('teacher'),
                 'classroom_id': data.get('classroom'),
                 'subject_id': data.get('subject'),
@@ -669,9 +701,11 @@ def new_subject(subject):
 
             if found:
                 return jsonify({'subject': subject, 'code': 7, 'message': 'Already exits'})
-            if Timetable.query.get(data['timetable']):
+            found_tt = Timetable.query.get(data['timetable'])
+            if found_tt:
                 if Group.query.get(data['group']):
-                    new = TimetableGroup(timetable_id=data['timetable'], group_id=data['group'])
+
+                    new = TimetableGroup(timetable_id=data['timetable'], group_id=data['group'],date=found_tt.date)
                 else:
                     return abort(404, description=f"group {data['group']} is not found")
             else:
