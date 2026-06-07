@@ -672,14 +672,14 @@ def new_subject(subject):
                 'classroom_id': data.get('classroom'),
                 'timetable_id': data.get('subject'),
                 'count_place': data.get('count_place'),
-                'start_time': data.get('start_time'),
-                'end_time': data.get('end_time')
+                'start_time': datetime.fromisoformat(data['start_time']),
+                'end_time': datetime.fromisoformat(data['end_time'])
             }
             if params['start_time'] is not None:
-                if datetime.fromisoformat(params['start_time']) < datetime.now():
+                if params['start_time'] < datetime.now():
                     return abort(400, description="start_time is last")
             if params['end_time'] is not None:
-                if datetime.fromisoformat(params['end_time']) < datetime.now():
+                if params['end_time'] < datetime.now():
                     return abort(400, description="end_time is last")
             new = Consult(**normalize_params(params))
         elif subject == 'consult_registrations':
