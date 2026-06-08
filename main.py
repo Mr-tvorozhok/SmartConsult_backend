@@ -78,6 +78,20 @@ def check_password_user():
     else:
         return jsonify({'code': 2, "message": "not found"})
 
+@app.route("/get/count/<subject>", methods=['GET'])
+def get_count_subject(subject):
+    data = request.json
+    if subject == 'consult_registrations':
+        found = universal_search(
+            ConsultRegistration,
+            data["params"],
+        )
+        if found['total']!=0:
+            return {'subject': subject, 'code': 0, 'count': found['total']}
+
+        return {'subject': subject, 'code': 2, 'count': 0}
+    else:
+        return abort(400, description="Subject is not found")
 
 @app.route("/get/<subject>", methods=['GET'])
 def get_subject(subject):
