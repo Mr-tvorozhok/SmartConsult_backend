@@ -178,7 +178,6 @@ class ConsultRegistration(db.Model):
 
     consult_id = db.Column(db.Integer, db.ForeignKey("consult.id"), primary_key=True)
     student_id = db.Column(db.Integer, db.ForeignKey("student.id"), primary_key=True)
-    Time_registred = db.Column(db.DateTime)
     registration_time = db.Column(
         db.DateTime,
         default=datetime.now()

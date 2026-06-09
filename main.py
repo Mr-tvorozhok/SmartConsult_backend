@@ -583,6 +583,71 @@ def edit_subject(subject):
         db.session.rollback()
         return jsonify({'subject': str(subject), 'code': 'error', 'text': str(e)})
 
+@app.route("/del/<subject>", methods=['POST'])
+def del_subject(subject):
+    # User.query.filter(User.login.ilike("%alex%")).all()
+    data = request.json
+    if not data or "params" not in data:
+        return abort(400, description='need "params" in request body')
+    admin_code = "test123"
+
+    def check_code(code):
+        if code is None:
+            return (False, 'for this subject need "code"')
+        if code != admin_code:
+            return (False, 'code is инвалид')
+        return (True, '')
+
+    primer = {'id': 1, # 0 если совместный id
+              'code': '123',
+              "params": {"consult_id":1,"student_id":1}
+              }
+    del primer
+    print(data)
+    if subject == "faculty":
+        f = Faculty.query.get_or_404(data["id"])
+    elif subject == 'classroom':
+        f = Classroom.query.get_or_404(data["id"])
+
+    elif subject == 'corpus':
+        f = Corpus.query.get_or_404(data["id"])
+    elif subject == 'teacher':
+        f = Teacher.query.get_or_404(data["id"])
+    elif subject == 'group':
+        f=Group.query.get_or_404(data["id"])
+    elif subject == 'student':
+        f = Student.query.get_or_404(data["id"])
+    elif subject == 'subject':
+        f = Subject.query.get_or_404(data["id"])
+    elif subject == 'timetable':
+        f = Timetable.query.get_or_404(data["id"])
+    elif subject == 'user':
+        f = User.query.get_or_404(data["id"])
+    elif subject == 'consult':
+        f = Corpus.query.get_or_404(data["id"])
+    elif subject == "timetable_groups":
+        tt_params = dict(data["params"])
+        params = {
+            "group_id":tt_params["group"],
+            "timetable_id": tt_params["timetable"]
+        }
+        f = TimetableGroup.query.filter_by(**params).first()
+    elif subject == "consult_registrations":
+        tt_params = dict(data["params"])
+        params = {
+            "student_id":tt_params["student"],
+            "consult_id": tt_params["consult"]
+        }
+        f = ConsultRegistration.query.filter_by(**params).first()
+    else:
+        return abort(400, description="Subject is not found")
+    if f:
+        db.session.delete(f)
+        db.session.commit()
+        return {'subject': subject, 'code': 0}
+    else:
+        return abort(404)
+
 
 @app.route('/new/<subject>', methods=['POST'])
 def new_subject(subject):
