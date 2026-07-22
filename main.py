@@ -29,6 +29,10 @@ db.init_app(app)
 
 print('connected')
 
+# для доках апи
+from flasgger import Swagger
+swagger = Swagger(app)
+
 
 @app.before_request
 def check_secret():
@@ -68,6 +72,37 @@ def normalize_params(params, del_none=False):
     return new_params
 @app.route("/check_password_user",methods=['GET'])
 def check_password_user():
+    """
+    Проверка пароля пользователя
+    ---
+    tags:
+      - Авторизация
+    parameters:
+      - in: body
+        name: body
+        required: true
+        schema:
+          type: object
+          required: [login, passwd]
+          properties:
+            login:
+              type: string
+              example: ivan123
+            passwd:
+              type: string
+              example: qwerty
+    responses:
+      200:
+        description: Результат проверки
+        schema:
+          type: object
+          properties:
+            code:
+              type: integer
+              description: "0 — успех, 1 — неверный пароль, 2 — пользователь не найден"
+            message:
+              type: string
+    """
     data = request.json
     found = User.query.filter_by(login=data['login']).first()
     if found:
@@ -80,6 +115,41 @@ def check_password_user():
 
 @app.route("/get/count/<subject>", methods=['GET'])
 def get_count_subject(subject):
+    """
+        Подсчёт количества сущностей по критериям
+        ---
+        tags:
+          - Поиск
+        parameters:
+          - in: path
+            name: subject
+            type: string
+            required: true
+            enum: [consult_registrations]
+            description: Тип сущности для подсчёта
+          - in: body
+            name: body
+            schema:
+              type: object
+              properties:
+                params:
+                  type: object
+                  description: Параметры поиска
+        responses:
+          200:
+            description: Количество найденных записей
+            schema:
+              type: object
+              properties:
+                subject:
+                  type: string
+                code:
+                  type: integer
+                count:
+                  type: integer
+          400:
+            description: Неизвестный subject
+        """
     data = request.json
     if subject == 'consult_registrations':
         found = universal_search(
@@ -95,6 +165,53 @@ def get_count_subject(subject):
 
 @app.route("/get/<subject>", methods=['GET'])
 def get_subject(subject):
+    """
+        Получение сущностей с фильтрацией по критериям
+        ---
+        tags:
+          - CRUD
+        parameters:
+          - in: path
+            name: subject
+            type: string
+            required: true
+            enum: [faculty, classroom, corpus, teacher, group, student, subject, timetable, user, consult, consult_registrations, timetable_groups]
+            description: Тип запрашиваемой сущности
+          - in: body
+            name: body
+            required: true
+            schema:
+              type: object
+              required: [params]
+              properties:
+                params:
+                  type: object
+                  description: |
+                    Параметры поиска. Поддерживается поиск по id и по текстовым полям (например, name)
+                    с частичным совпадением. Пустой объект вернёт все записи.
+                  example:
+                    name: "Иванов"
+                code:
+                  type: string
+                  description: Код доступа (требуется для некоторых сущностей)
+                  example: "test123"
+        responses:
+          200:
+            description: Результат поиска
+            schema:
+              type: object
+              properties:
+                subject:
+                  type: string
+                code:
+                  type: integer
+                  description: "0 — найдено, 2 — ничего не найдено"
+                items:
+                  type: object
+                  description: Словарь найденных сущностей по id
+          400:
+            description: Отсутствуют params или неизвестный subject
+        """
     # User.query.filter(User.login.ilike("%alex%")).all()
     data = request.json
     if not data or "params" not in data:
@@ -375,6 +492,55 @@ def get_subject(subject):
 
 @app.route("/edit/<subject>", methods=['POST'])
 def edit_subject(subject):
+    """
+        Редактирование существующей сущности
+        ---
+        tags:
+          - CRUD
+        parameters:
+          - in: path
+            name: subject
+            type: string
+            required: true
+            enum: [faculty, classroom, corpus, teacher, group, student, subject, timetable, user, consult]
+            description: Тип редактируемой сущности (consult_registrations и timetable_groups редактировать нельзя)
+          - in: body
+            name: body
+            required: true
+            schema:
+              type: object
+              required: [id, code, params]
+              properties:
+                id:
+                  type: integer
+                  description: ID редактируемой сущности
+                  example: 1
+                code:
+                  type: string
+                  description: Код доступа (требуется для редактирования)
+                  example: "test123"
+                params:
+                  type: object
+                  description: Поля для обновления. Передавать только изменяемые поля.
+                  example:
+                    name: "Новое название"
+        responses:
+          200:
+            description: Успешно обновлено
+            schema:
+              type: object
+              properties:
+                subject:
+                  type: string
+                code:
+                  type: integer
+          400:
+            description: Неверные данные
+          403:
+            description: Нет прав или редактирование запрещено для этого subject
+          404:
+            description: Сущность с указанным id не найдена
+        """
     admin_code = "test123"
 
     def check_code(code):
@@ -583,8 +749,55 @@ def edit_subject(subject):
         db.session.rollback()
         return jsonify({'subject': str(subject), 'code': 'error', 'text': str(e)})
 
-@app.route("/del/<subject>", methods=['POST'])
+@app.route("/del/<subject>", methods=['DELETE'])
 def del_subject(subject):
+    """
+        Удаление сущности
+        ---
+        tags:
+          - CRUD
+        parameters:
+          - in: path
+            name: subject
+            type: string
+            required: true
+            enum: [faculty, classroom, corpus, teacher, group, student, subject, timetable, user, consult, consult_registrations, timetable_groups]
+            description: Тип удаляемой сущности
+          - in: body
+            name: body
+            required: true
+            schema:
+              type: object
+              required: [params]
+              properties:
+                id:
+                  type: integer
+                  description: ID сущности (для большинства subject)
+                  example: 1
+                params:
+                  type: object
+                  description: |
+                    Для связующих сущностей вместо id используются составные ключи:
+                    для consult_registrations — {student, consult},
+                    для timetable_groups — {group, timetable}.
+                  example:
+                    student: 1
+                    consult: 2
+        responses:
+          200:
+            description: Успешно удалено
+            schema:
+              type: object
+              properties:
+                subject:
+                  type: string
+                code:
+                  type: integer
+          400:
+            description: Неизвестный subject или отсутствуют params
+          404:
+            description: Сущность не найдена
+        """
     # User.query.filter(User.login.ilike("%alex%")).all()
     data = request.json
     if not data or "params" not in data:
@@ -651,8 +864,34 @@ def del_subject(subject):
 
 @app.route('/new/<subject>', methods=['POST'])
 def new_subject(subject):
+    """
+    Создание новой сущности
+    ---
+    tags:
+      - CRUD
+    parameters:
+      - in: path
+        name: subject
+        type: string
+        required: true
+        enum: [faculty, classroom, corpus, teacher, group, student, subject, timetable, user, consult, consult_registrations, timetable_groups]
+        description: Тип создаваемой сущности
+      - in: body
+        name: body
+        required: true
+        schema:
+          type: object
+          description: Поля зависят от subject. Минимум - name.
+          example:
+            name: "Иванов И.И."
+            faculty: 1
+    responses:
+      200:
+        description: Успешно создано
+      400:
+        description: Неверные данные
+    """
     data = request.get_json()
-    print(data)
     try:
 
         if subject == "faculty":
